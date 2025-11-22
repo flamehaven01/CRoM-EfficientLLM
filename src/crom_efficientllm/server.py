@@ -2,18 +2,45 @@ from fastapi import FastAPI, HTTPException
 import time
 from typing import List, Dict
 import logging
+import importlib.metadata
 
 # 내부 모듈 임포트
 from .budget_packer import enhanced_greedy_pack
 from .cross_encoder import SafeCrossEncoderManager
 from .capsule_logger import ExplainCapsuleLogger
 
+# --- 버전 정보 동적 로드 ---
+def get_version():
+    """Get version from pyproject.toml or package metadata"""
+    try:
+        return importlib.metadata.version("crom-efficientllm")
+    except importlib.metadata.PackageNotFoundError:
+        # Fallback: read from pyproject.toml
+        try:
+            import os
+            import re
+            project_root = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+            pyproject_path = os.path.join(project_root, "pyproject.toml")
+
+            if os.path.exists(pyproject_path):
+                with open(pyproject_path, 'r', encoding='utf-8') as f:
+                    content = f.read()
+                    match = re.search(r'version\s*=\s*["\']([^"\']+)["\']', content)
+                    if match:
+                        return match.group(1)
+        except Exception:
+            pass
+
+        return "1.0.2"  # Final fallback
+
+__version__ = get_version()
+
 # --- FastAPI 앱 및 주요 컴포넌트 초기화 ---
 
 app = FastAPI(
     title="CRoM-EfficientLLM Server",
     description="Context Reranking and Management for Efficient LLMs",
-    version="1.0.1"
+    version=__version__
 )
 
 logging.basicConfig(level=logging.INFO)
